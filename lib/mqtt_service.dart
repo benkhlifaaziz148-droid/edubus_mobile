@@ -18,7 +18,7 @@ class MqttService {
   bool get isConnected =>
       _client?.connectionStatus?.state == MqttConnectionState.connected;
 
-  Future<String?> connect(void Function(String message) onMessage) async {
+  Future<String?> connect(void Function(String message) onMessage, [String? topic]) async {
     try {
       final clientId = _buildClientId();
       final client = _createConfiguredClient(
@@ -37,7 +37,10 @@ class MqttService {
       final validationError = _validateConnection(status, client);
       if (validationError != null) return validationError;
 
-      client.subscribe(_topic, MqttQos.atMostOnce);
+      client.subscribe(topic ?? _topic, MqttQos.atMostOnce);
+      if (topic != null && topic != _topic) {
+        client.subscribe('bus_locations', MqttQos.atMostOnce);
+      }
       _subscription = _listenForMessages(client, onMessage);
       _client = client;
       return null;
@@ -46,16 +49,20 @@ class MqttService {
     }
   }
 
-  String? sendMessage(String text) {
+  String? publish(String topic, String message) {
     if (!isConnected) return 'Not connected';
 
     final builder = MqttClientPayloadBuilder();
-    builder.addString(text);
+    builder.addString(message);
 
     _client!.publishMessage(
-        _topic, MqttQos.atMostOnce, builder.payload!);
+        topic, MqttQos.atMostOnce, builder.payload!);
 
     return null;
+  }
+
+  String? sendMessage(String text) {
+    return publish(_topic, text);
   }
 
   Future<void> disconnect() async {

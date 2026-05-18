@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'eleve_models.dart';
 import 'eleve_repository.dart';
-
 class EleveSessionController {
   final EleveRepository _repo;
 
@@ -16,8 +16,8 @@ class EleveSessionController {
   bool _started = false;
   late String _apiBaseUrl;
   late int _idEleve;
-
-  EleveSessionController({EleveRepository? repo}) : _repo = repo ?? HttpEleveRepository();
+  EleveSessionController({EleveRepository? repo})
+      : _repo = repo ?? HttpEleveRepository();
 
   Future<void> start({required int idEleve, required String apiBaseUrl}) async {
     _idEleve = idEleve;
@@ -76,6 +76,8 @@ class EleveSessionController {
 
   String get apiBaseUrl => _apiBaseUrl;
   int get idEleve => _idEleve;
+
+
 
   Future<Map<String, dynamic>> submitQuiz({
     required int idQuiz,

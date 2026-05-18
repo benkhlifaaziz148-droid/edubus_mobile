@@ -59,17 +59,30 @@ class _LoginScreenState extends State<LoginScreen> {
       ];
 
       http.Response? effective;
+      String? effectiveBase;
       for (final u in tries) {
         try {
           final r = await post(u);
           if (r.statusCode != 404) {
             effective = r;
+            // Extract the base URL from the working URI
+            final uriStr = u.toString();
+            effectiveBase = uriStr.split('/api/').first;
+            if (effectiveBase.endsWith('/login.php')) {
+               effectiveBase = effectiveBase.substring(0, effectiveBase.length - 10);
+            }
+            if (effectiveBase.endsWith('/')) {
+               effectiveBase = effectiveBase.substring(0, effectiveBase.length - 1);
+            }
             break;
           }
         } catch (e) {
           continue;
         }
       }
+
+      final workingBase = effectiveBase ?? apiBaseUrl;
+
       if (effective != null && effective.statusCode == 200) {
         final data = json.decode(effective.body);
         final success = data is Map && data['success'] == true;
@@ -83,14 +96,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 builder: (_) => ParentSessionPage(
                   parentId: id,
                   parentEmail: email,
-                  apiBaseUrl: apiBaseUrl,
+                  apiBaseUrl: workingBase,
                 ),
               ),
             );
             return;
           } else if (role == 'chauffeur' || role == 'driver') {
             if (!mounted) return;
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChauffeurSessionPage()));
+            final id = data['id'] is int ? data['id'] as int : int.tryParse((data['id'] ?? '').toString()) ?? 0;
+            Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => ChauffeurSessionPage(
+                      chauffeurId: id,
+                      apiBaseUrl: workingBase,
+                    )));
             return;
           } else if (role == 'eleve' || role == 'student') {
             if (!mounted) return;
@@ -100,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 builder: (_) => EleveSessionPage(
                   eleveId: id,
                   eleveEmail: email,
-                  apiBaseUrl: apiBaseUrl,
+                  apiBaseUrl: workingBase,
                 ),
               ),
             );

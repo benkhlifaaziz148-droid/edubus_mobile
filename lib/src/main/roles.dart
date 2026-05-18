@@ -1,17 +1,5 @@
 part of 'package:edubus/main.dart';
 
-class ChauffeurSessionPage extends StatelessWidget {
-  const ChauffeurSessionPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Chauffeur')),
-      body: const Center(child: Text('session chauffeur')),
-    );
-  }
-}
-
 class EleveSessionPage extends StatelessWidget {
   final int eleveId;
   final String eleveEmail;

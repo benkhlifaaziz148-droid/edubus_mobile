@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'eleve_models.dart';
 import 'eleve_session_controller.dart';
 import 'quiz_play_screen.dart';
+import 'eleve_map_screen.dart';
 
 class EleveDashboard extends StatelessWidget {
   final EleveSessionController controller;
@@ -86,6 +88,19 @@ class EleveDashboard extends StatelessWidget {
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => _HistoryScreen(controller: controller),
+                              ),
+                            );
+                          },
+                        ),
+                        _DashboardTile(
+                          icon: Icons.map_outlined,
+                          title: 'Localisation Bus',
+                          subtitle: 'Suivre le trajet',
+                          gradient: const [Color(0xFFF59E0B), Color(0xFFFBBF24)],
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const EleveMapScreen(),
                               ),
                             );
                           },
@@ -215,7 +230,10 @@ class _CoursesScreen extends StatelessWidget {
             itemCount: list.length,
             itemBuilder: (context, index) {
               final c = list[index];
-              return _CourseCard(course: c);
+              return _CourseCard(
+                course: c,
+                apiBaseUrl: controller.apiBaseUrl,
+              );
             },
           );
         },
@@ -226,8 +244,12 @@ class _CoursesScreen extends StatelessWidget {
 
 class _CourseCard extends StatelessWidget {
   final EleveCourse course;
+  final String apiBaseUrl;
 
-  const _CourseCard({required this.course});
+  const _CourseCard({
+    required this.course,
+    required this.apiBaseUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -240,17 +262,7 @@ class _CourseCard extends StatelessWidget {
     );
 
     return InkWell(
-      onTap: () {
-        // Mocking PDF opening
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              isPdf ? 'Ouverture du PDF : ${course.fichier}' : 'Ouverture : ${course.fichier}',
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      },
+      onTap: () async => _openCourse(context),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
@@ -321,6 +333,90 @@ class _CourseCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _openCourse(BuildContext context) async {
+    final rawFile = course.fichier.trim();
+    if (rawFile.isEmpty) {
+      _showMessage(context, 'Lien du cours indisponible');
+      return;
+    }
+    if (rawFile.startsWith('firebase:')) {
+      _showMessage(context, 'Ce cours ne contient pas encore de fichier ouvrable');
+      return;
+    }
+
+    final uris = _resolveCourseUris(rawFile);
+    if (uris.isEmpty) {
+      _showMessage(context, 'Impossible de construire le lien du cours');
+      return;
+    }
+
+    Uri? lastTried;
+    for (final candidate in uris) {
+      lastTried = candidate;
+      try {
+        final opened = await launchUrl(candidate, mode: LaunchMode.externalApplication);
+        if (opened) {
+          return;
+        }
+      } catch (_) {
+        // Ignore and continue trying the next candidate URL.
+      }
+    }
+
+    if (!context.mounted) return;
+    if (lastTried != null) {
+      _showMessage(context, 'Ouverture impossible: ${lastTried.toString()}');
+    } else {
+      _showMessage(context, 'Lien du cours introuvable');
+    }
+  }
+
+  List<Uri> _resolveCourseUris(String rawFile) {
+    final direct = Uri.tryParse(rawFile);
+    if (direct != null && direct.hasScheme) {
+      return <Uri>[direct];
+    }
+
+    final rawLower = rawFile.toLowerCase();
+    if (rawLower.startsWith('www.') || rawLower.contains('.com') || rawLower.contains('.net')) {
+      final withScheme = Uri.tryParse('https://$rawFile');
+      if (withScheme != null) {
+        return <Uri>[withScheme];
+      }
+    }
+
+    String urlBaseString = apiBaseUrl;
+    if (!urlBaseString.endsWith('/')) {
+      urlBaseString += '/'; // Force directory resolution
+    }
+
+    final base = Uri.tryParse(urlBaseString);
+    if (base == null) {
+      return const <Uri>[];
+    }
+
+    final cleaned = rawFile.startsWith('/') ? rawFile.substring(1) : rawFile;
+    final candidates = <Uri>[
+      base.resolve('uploads/cours/$cleaned'),
+      base.resolve('uploads/$cleaned'),
+      base.resolve('api/uploads/cours/$cleaned'),
+      base.resolve('api/uploads/$cleaned'),
+      base.resolve('files/$cleaned'),
+      base.resolve(cleaned),
+    ];
+
+    return candidates.toSet().toList();
+  }
+
+  void _showMessage(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
