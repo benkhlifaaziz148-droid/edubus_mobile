@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Sensitive files
+gpsfirebase-9da49-firebase-adminsdk-fbsvc-0b93c676e7.json
+*.txt
+old_eleve_dashboard.dart

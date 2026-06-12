@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "377484830164",
+    "firebase_url": "https://gpsfirebase-9da49-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "gpsfirebase-9da49",
+    "storage_bucket": "gpsfirebase-9da49.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:377484830164:android:3ec59911844fc1d7ae6241",
+        "android_client_info": {
+          "package_name": "com.example.edubus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3Zi9APQvfaxgUDIicdXSqZ9W-qekD000"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -46,17 +46,25 @@ class QuizQuestion {
   });
 
   factory QuizQuestion.fromJson(Map<String, dynamic> json) {
-    final choicesRaw = json['choices'];
+    final choicesRaw = json['choices'] ?? json['options'];
     final choices = choicesRaw is List
         ? choicesRaw.map((e) => e.toString()).toList()
         : <String>[];
+        
+    int ansIndex = json['answer_index'] is int
+        ? json['answer_index'] as int
+        : int.tryParse('${json['answer_index']}') ?? -1;
+        
+    if (ansIndex == -1 && json.containsKey('reponse_correcte')) {
+      ansIndex = choices.indexOf(json['reponse_correcte'].toString());
+    }
+    if (ansIndex < 0) ansIndex = 0; // fallback
+
     return QuizQuestion(
       type: (json['type'] ?? 'mcq').toString(),
       question: (json['question'] ?? '').toString(),
       choices: choices,
-      answerIndex: json['answer_index'] is int
-          ? json['answer_index'] as int
-          : int.tryParse('${json['answer_index']}') ?? 0,
+      answerIndex: ansIndex,
       explanation: json['explanation']?.toString(),
     );
   }
